@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0a0a0f" />
+<title>LUMEN — The Last Video Player You'll Ever Need</title>
+<meta name="description" content="LUMEN — a stunning, feature-rich video player. Drag, drop, and play anything." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%237c3aed'/><stop offset='0.5' stop-color='%2306b6d4'/><stop offset='1' stop-color='%23ec4899'/></linearGradient></defs><rect rx='24' width='100' height='100' fill='url(%23g)'/><path d='M40 32 L72 50 L40 68 Z' fill='white'/></svg>" />
+</head>
+<body>
+
+<!-- ============ APP SHELL ============ -->
+<div id="app" class="app" data-state="idle">
+
+  <!-- Ambient animated background -->
+  <div class="ambient" aria-hidden="true">
+    <div class="ambient-blob b1"></div>
+    <div class="ambient-blob b2"></div>
+    <div class="ambient-blob b3"></div>
+    <div class="ambient-grid"></div>
+  </div>
+
+  <!-- ============ LANDING / DROP ZONE ============ -->
+  <section id="landing" class="landing" aria-label="Open a video to begin">
+    <div class="landing-inner">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 100 100" width="100%" height="100%">
+            <defs>
+              <linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#7c3aed"/>
+                <stop offset="0.5" stop-color="#06b6d4"/>
+                <stop offset="1" stop-color="#ec4899"/>
+              </linearGradient>
+            </defs>
+            <rect rx="26" width="100" height="100" fill="url(#logoGrad)"/>
+            <path d="M40 31 L73 50 L40 69 Z" fill="white"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-name">LUMEN</h1>
+          <p class="brand-tag">The last video player you'll ever need.</p>
+        </div>
+      </div>
+
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop a video file here or click to browse">
+        <div class="dropzone-glow"></div>
+        <div class="dropzone-icon">
+          <svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/>
+            <path d="M4 14v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/>
+          </svg>
+        </div>
+        <p class="dropzone-title">Drop a video to play</p>
+        <p class="dropzone-sub">or <span class="link">browse your files</span> &middot; paste a URL &middot; load a folder</p>
+        <p class="dropzone-formats">MP4 · WEBM · MKV · MOV · OGG · M4V · and more</p>
+      </div>
+
+      <div class="landing-actions">
+        <button class="btn btn-primary" id="btnBrowse">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h3l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg>
+          Open file
+        </button>
+        <button class="btn" id="btnOpenUrl">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6"/><path d="M11 6l.5-.5a4 4 0 0 1 6 6l-1.5 1.5"/><path d="M13 18l-.5.5a4 4 0 0 1-6-6L8 11"/></svg>
+          Open URL
+        </button>
+        <button class="btn" id="btnSample">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4l14 8-14 8z"/></svg>
+          Play a sample
+        </button>
+      </div>
+
+      <ul class="feature-pills" aria-hidden="true">
+        <li>⌨️ Full keyboard control</li>
+        <li>🎬 Frame-by-frame</li>
+        <li>🔁 A–B loop</li>
+        <li>📸 Frame capture</li>
+        <li>📑 Playlists</li>
+        <li>🖼️ Picture-in-Picture</li>
+        <li>💬 Subtitles</li>
+        <li>🎚️ Live filters</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ PLAYER STAGE ============ -->
+  <section id="stage" class="stage" aria-label="Video player">
+    <div id="player" class="player" tabindex="0">
+
+      <video id="video" class="video" playsinline></video>
+      <video id="thumbVideo" class="thumb-video" muted playsinline preload="auto" aria-hidden="true"></video>
+
+      <!-- Tap zones for mobile seek -->
+      <div class="tap-zone tap-left" data-seek="-10" aria-hidden="true">
+        <div class="tap-ripple"><span class="tap-icon">«10</span></div>
+      </div>
+      <div class="tap-zone tap-center" aria-hidden="true"></div>
+      <div class="tap-zone tap-right" data-seek="10" aria-hidden="true">
+        <div class="tap-ripple"><span class="tap-icon">10»</span></div>
+      </div>
+
+      <!-- Center status pulse (play/pause feedback) -->
+      <div id="centerPulse" class="center-pulse" aria-hidden="true"></div>
+
+      <!-- Buffering spinner -->
+      <div id="spinner" class="spinner" aria-hidden="true">
+        <svg viewBox="0 0 50 50" width="56" height="56"><circle cx="25" cy="25" r="20" fill="none" stroke-width="4"/></svg>
+      </div>
+
+      <!-- Subtitle render layer -->
+      <div id="subtitleLayer" class="subtitle-layer" aria-live="off"></div>
+
+      <!-- Top bar (title + quick actions) -->
+      <div class="top-bar">
+        <div class="now-playing">
+          <span class="np-dot"></span>
+          <span id="videoTitle" class="np-title">Untitled</span>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn" id="btnPlaylistToggle" title="Playlist (P)" aria-label="Toggle playlist">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h11M4 12h11M4 18h7"/><path d="M17 14l4 2.5-4 2.5z"/></svg>
+          </button>
+          <button class="icon-btn" id="btnHelp" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8"/><circle cx="12" cy="16.5" r="0.6" fill="currentColor"/></svg>
+          </button>
+          <button class="icon-btn" id="btnClose" title="Close video" aria-label="Close video">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Big center play button (when paused) -->
+      <button id="bigPlay" class="big-play" aria-label="Play">
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor"><path d="M7 5l13 7-13 7z"/></svg>
+      </button>
+
+      <!-- ============ CONTROL BAR ============ -->
+      <div id="controls" class="controls">
+
+        <!-- Seek bar -->
+        <div class="seek" id="seek">
+          <div class="seek-hit"></div>
+          <div class="seek-track">
+            <div class="seek-buffered" id="seekBuffered"></div>
+            <div class="seek-ab" id="seekAB"></div>
+            <div class="seek-hover" id="seekHover"></div>
+            <div class="seek-progress" id="seekProgress"></div>
+            <div class="seek-thumb" id="seekThumb"></div>
+          </div>
+          <div class="chapter-markers" id="chapterMarkers"></div>
+          <div class="seek-tooltip" id="seekTooltip">
+            <canvas class="seek-preview" id="seekPreview" width="160" height="90"></canvas>
+            <span class="seek-time" id="seekTime">0:00</span>
+            <span class="seek-chapter" id="seekChapterLabel"></span>
+          </div>
+        </div>
+
+        <!-- Buttons row -->
+        <div class="controls-row">
+          <div class="controls-left">
+            <button class="icon-btn play-btn" id="btnPlay" title="Play/Pause (Space / K)" aria-label="Play">
+              <svg class="i-play" viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M7 5l13 7-13 7z"/></svg>
+              <svg class="i-pause" viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg>
+            </button>
+
+            <button class="icon-btn" id="btnPrev" title="Previous (Shift+P)" aria-label="Previous track">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7 5h2v14H7zM20 5L9 12l11 7z"/></svg>
+            </button>
+            <button class="icon-btn" id="btnNext" title="Next (Shift+N)" aria-label="Next track">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M15 5h2v14h-2zM4 5l11 7L4 19z"/></svg>
+            </button>
+
+            <button class="icon-btn" id="btnBack" title="Back 10s (←/J)" aria-label="Back 10 seconds">
+              <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M5 3v4h4"/></svg>
+              <span class="skip-num">10</span>
+            </button>
+            <button class="icon-btn" id="btnFwd" title="Forward 10s (→/L)" aria-label="Forward 10 seconds">
+              <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M19 3v4h-4"/></svg>
+              <span class="skip-num">10</span>
+            </button>
+
+            <div class="volume" id="volume">
+              <button class="icon-btn" id="btnMute" title="Mute (M)" aria-label="Mute">
+                <svg class="i-vol-high" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" stroke="none"/><path d="M16 9a3 3 0 0 1 0 6"/><path d="M18.5 6.5a7 7 0 0 1 0 11"/></svg>
+                <svg class="i-vol-low" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" stroke="none"/><path d="M16 9a3 3 0 0 1 0 6"/></svg>
+                <svg class="i-vol-mute" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" stroke="none"/><path d="M22 9l-6 6M16 9l6 6"/></svg>
+              </button>
+              <div class="volume-slider" id="volumeSlider">
+                <div class="volume-track"><div class="volume-fill" id="volumeFill"></div><div class="volume-thumb" id="volumeThumb"></div></div>
+              </div>
+            </div>
+
+            <div class="time-display" id="timeDisplay" title="Click to toggle remaining time">
+              <span id="curTime">0:00</span>
+              <span class="time-sep">/</span>
+              <span id="durTime">0:00</span>
+            </div>
+          </div>
+
+          <div class="controls-right">
+            <button class="icon-btn text-btn" id="btnSpeed" title="Playback speed" aria-label="Playback speed"><span id="speedLabel">1×</span></button>
+
+            <button class="icon-btn" id="btnLoop" title="Loop (R)" aria-label="Loop">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3"/><path d="M3 11V9a3 3 0 0 1 3-3h14"/><path d="M7 21l-3-3 3-3"/><path d="M21 13v2a3 3 0 0 1-3 3H4"/></svg>
+            </button>
+
+            <button class="icon-btn" id="btnAB" title="A–B loop (set A, then B)" aria-label="A-B loop">
+              <span class="ab-label">A<small>↔</small>B</span>
+            </button>
+
+            <button class="icon-btn" id="btnCapture" title="Capture frame (C)" aria-label="Capture frame">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L18 6h0a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.2"/></svg>
+            </button>
+
+            <button class="icon-btn" id="btnCaptions" title="Subtitles (C is capture, use this for CC)" aria-label="Subtitles">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 11.5a2 2 0 1 0 0 1"/><path d="M14 11.5a2 2 0 1 0 0 1"/></svg>
+            </button>
+
+            <button class="icon-btn" id="btnSettings" title="Settings" aria-label="Settings">
+              <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7.7 1.6 1.6 0 0 0-1.6 1.3H12a2 2 0 0 1-2-2v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>
+            </button>
+
+            <button class="icon-btn" id="btnPip" title="Picture-in-Picture (I)" aria-label="Picture in Picture">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor" stroke="none"/></svg>
+            </button>
+
+            <button class="icon-btn" id="btnTheater" title="Theater mode (T)" aria-label="Theater mode">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/></svg>
+            </button>
+
+            <button class="icon-btn" id="btnFs" title="Fullscreen (F)" aria-label="Fullscreen">
+              <svg class="i-fs-open" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/></svg>
+              <svg class="i-fs-close" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v4a1 1 0 0 1-1 1H4M15 4v4a1 1 0 0 0 1 1h4M9 20v-4a1 1 0 0 0-1-1H4M15 20v-4a1 1 0 0 1 1-1h4"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ POPUP: SPEED ============ -->
+      <div class="menu speed-menu" id="speedMenu" role="menu" aria-hidden="true">
+        <div class="menu-title">Playback speed</div>
+        <div class="speed-options" id="speedOptions"></div>
+        <div class="speed-fine">
+          <button class="chip" data-speed-step="-0.05">−</button>
+          <span id="speedFine">1.00×</span>
+          <button class="chip" data-speed-step="0.05">+</button>
+        </div>
+      </div>
+
+      <!-- ============ POPUP: SETTINGS ============ -->
+      <div class="menu settings-menu" id="settingsMenu" role="menu" aria-hidden="true">
+        <div class="menu-scroll">
+          <div class="menu-title">Display</div>
+          <div class="ctrl-row"><label>Brightness</label><input type="range" id="fxBrightness" min="0" max="200" value="100" /><span class="ctrl-val" id="fxBrightnessV">100%</span></div>
+          <div class="ctrl-row"><label>Contrast</label><input type="range" id="fxContrast" min="0" max="200" value="100" /><span class="ctrl-val" id="fxContrastV">100%</span></div>
+          <div class="ctrl-row"><label>Saturation</label><input type="range" id="fxSaturate" min="0" max="300" value="100" /><span class="ctrl-val" id="fxSaturateV">100%</span></div>
+          <div class="ctrl-row"><label>Hue</label><input type="range" id="fxHue" min="0" max="360" value="0" /><span class="ctrl-val" id="fxHueV">0°</span></div>
+
+          <div class="menu-title">Transform</div>
+          <div class="seg" id="segFit" data-key="fit">
+            <button data-val="contain" class="active">Fit</button>
+            <button data-val="cover">Fill</button>
+            <button data-val="fill">Stretch</button>
+          </div>
+          <div class="ctrl-row btn-row">
+            <button class="chip wide" id="btnRotate">⟳ Rotate</button>
+            <button class="chip wide" id="btnFlipH">⇋ Flip H</button>
+            <button class="chip wide" id="btnFlipV">⇅ Flip V</button>
+          </div>
+          <div class="ctrl-row"><label>Zoom</label><input type="range" id="fxZoom" min="100" max="300" value="100" /><span class="ctrl-val" id="fxZoomV">100%</span></div>
+
+          <div class="menu-title">Subtitles</div>
+          <div class="ctrl-row"><label>Size</label><input type="range" id="subSize" min="60" max="220" value="100" /><span class="ctrl-val" id="subSizeV">100%</span></div>
+          <div class="ctrl-row btn-row">
+            <button class="chip wide" id="btnLoadSubs">＋ Load .vtt / .srt</button>
+          </div>
+
+          <div class="menu-title">Behavior</div>
+          <label class="toggle-row"><span>Autoplay next in playlist</span><input type="checkbox" id="optAutoplay" checked /><span class="switch"></span></label>
+          <label class="toggle-row"><span>Remember playback position</span><input type="checkbox" id="optRemember" checked /><span class="switch"></span></label>
+          <label class="toggle-row"><span>Audio visualizer glow</span><input type="checkbox" id="optViz" /><span class="switch"></span></label>
+
+          <div class="ctrl-row btn-row">
+            <button class="chip wide danger" id="btnResetFx">Reset all adjustments</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ PLAYLIST PANEL ============ -->
+      <aside class="playlist" id="playlist" aria-hidden="true">
+        <div class="playlist-head">
+          <h2>Playlist <span class="pl-count" id="plCount">0</span></h2>
+          <div class="pl-head-actions">
+            <button class="icon-btn small" id="btnShuffle" title="Shuffle">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
+            </button>
+            <button class="icon-btn small" id="btnRepeat" title="Repeat mode">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+              <span class="repeat-one" id="repeatOne">1</span>
+            </button>
+            <button class="icon-btn small" id="btnAddToPlaylist" title="Add files">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <button class="icon-btn small" id="btnPlaylistClose" title="Close">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+        </div>
+        <ul class="playlist-items" id="playlistItems"></ul>
+        <div class="playlist-empty" id="playlistEmpty">
+          <p>Your queue is empty.</p>
+          <button class="btn small" id="btnAddToPlaylist2">Add videos</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ MODAL: OPEN URL ============ -->
+  <div class="modal" id="urlModal" aria-hidden="true">
+    <div class="modal-card">
+      <h3>Open from URL</h3>
+      <p class="modal-sub">Paste a direct link to a video file (.mp4, .webm, .ogg…).</p>
+      <input type="url" id="urlInput" placeholder="https://example.com/video.mp4" />
+      <div class="modal-actions">
+        <button class="btn" id="urlCancel">Cancel</button>
+        <button class="btn btn-primary" id="urlOpen">Open</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SHORTCUTS OVERLAY ============ -->
+  <div class="modal shortcuts" id="shortcutsModal" aria-hidden="true">
+    <div class="modal-card wide">
+      <div class="sc-head">
+        <h3>Keyboard shortcuts</h3>
+        <button class="icon-btn" id="scClose" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="sc-grid" id="scGrid"></div>
+    </div>
+  </div>
+
+  <!-- Hidden file inputs -->
+  <input type="file" id="fileInput" accept="video/*,.mkv,.m4v" multiple hidden />
+  <input type="file" id="folderInput" webkitdirectory multiple hidden />
+  <input type="file" id="subInput" accept=".vtt,.srt,text/vtt" hidden />
+
+  <!-- Toasts -->
+  <div class="toast-container" id="toasts" aria-live="polite"></div>
+
+  <!-- Global drag overlay -->
+  <div class="drag-overlay" id="dragOverlay">
+    <div class="drag-overlay-inner">
+      <svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 14v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/></svg>
+      <p>Drop to play</p>
+    </div>
+  </div>
+
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
